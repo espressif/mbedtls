@@ -637,16 +637,14 @@ static int ssl_tls13_validate_certificate(mbedtls_ssl_context *ssl)
 
 #if defined(MBEDTLS_SSL_SRV_C)
         if (ssl->conf->endpoint == MBEDTLS_SSL_IS_SERVER) {
-            /* The client was asked for a certificate but didn't send
-             * one. The client should know what's going on, so we
-             * don't send an alert.
-             */
+            /* RFC 8446 section 4.4.2.4 allows the server to accept an
+             * unauthenticated peer or abort with certificate_required. */
             ssl->session_negotiate->verify_result = MBEDTLS_X509_BADCERT_MISSING;
             if (authmode == MBEDTLS_SSL_VERIFY_OPTIONAL) {
                 return 0;
             } else {
                 MBEDTLS_SSL_PEND_FATAL_ALERT(
-                    MBEDTLS_SSL_ALERT_MSG_NO_CERT,
+                    MBEDTLS_SSL_ALERT_MSG_CERT_REQUIRED,
                     MBEDTLS_ERR_SSL_NO_CLIENT_CERTIFICATE);
                 return MBEDTLS_ERR_SSL_NO_CLIENT_CERTIFICATE;
             }
@@ -1215,8 +1213,12 @@ void mbedtls_ssl_tls13_handshake_wrapup(mbedtls_ssl_context *ssl)
     MBEDTLS_SSL_DEBUG_MSG(1, ("Switch to application keys for inbound traffic"));
     mbedtls_ssl_set_inbound_transform(ssl, ssl->transform_application);
 
-    MBEDTLS_SSL_DEBUG_MSG(1, ("Switch to application keys for outbound traffic"));
-    mbedtls_ssl_set_outbound_transform(ssl, ssl->transform_application);
+    /* Servers already switched when sending Finished. Installing the same
+     * transform twice would reset the record sequence number for that key. */
+    if (ssl->conf->endpoint == MBEDTLS_SSL_IS_CLIENT) {
+        MBEDTLS_SSL_DEBUG_MSG(1, ("Switch to application keys for outbound traffic"));
+        mbedtls_ssl_set_outbound_transform(ssl, ssl->transform_application);
+    }
 
     /*
      * Free the previous session and switch to the current one.

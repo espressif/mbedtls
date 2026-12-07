@@ -13231,6 +13231,8 @@ run_test    "TLS 1.3: Server side check - mbedtls with client empty certificate"
             -s "tls13 server state: MBEDTLS_SSL_ENCRYPTED_EXTENSIONS" \
             -s "tls13 server state: MBEDTLS_SSL_SERVER_CERTIFICATE" \
             -s "=> write certificate request" \
+            -s "send alert level=2 message=116" \
+            -c "got an alert message, type: \[2:116\]" \
             -s "SSL - No client certification received from the client, but required by the authentication mode" \
             -c "client state: MBEDTLS_SSL_CERTIFICATE_REQUEST" \
             -s "=> parse client hello" \

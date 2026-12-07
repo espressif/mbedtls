@@ -1,0 +1,4 @@
+Bugfix
+   * Send TLS 1.3 server alerts after Finished under application traffic
+     keys. Report a missing required client certificate to the peer with
+     certificate_required.

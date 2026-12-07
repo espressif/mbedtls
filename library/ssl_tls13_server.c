@@ -2888,6 +2888,12 @@ static int ssl_tls13_write_server_finished(mbedtls_ssl_context *ssl)
         return ret;
     }
 
+    /* The peer expects application traffic keys for all subsequent server
+     * records, including alerts if validating the client's flight fails.
+     * Client handshake records still arrive under the handshake keys. */
+    MBEDTLS_SSL_DEBUG_MSG(1, ("Switch to application keys for outbound traffic"));
+    mbedtls_ssl_set_outbound_transform(ssl, ssl->transform_application);
+
 #if defined(MBEDTLS_SSL_EARLY_DATA)
     if (ssl->handshake->early_data_accepted) {
         /* See RFC 8446 section A.2 for more information */
